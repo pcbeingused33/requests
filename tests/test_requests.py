@@ -3092,3 +3092,19 @@ def test_json_decode_errors_are_serializable_deserializable():
     )
     deserialized_error = pickle.loads(pickle.dumps(json_decode_error))
     assert repr(json_decode_error) == repr(deserialized_error)
+
+
+@pytest.mark.parametrize(
+    "header",
+    ['Basic realm="my-digest-service"', 'Digest realm="x"', 'Digest nonce="n"'],
+)
+def test_digest_auth_ignores_non_digest_or_incomplete_challenge(header):
+    auth = HTTPDigestAuth("alice", "secret")
+    req = requests.Request("GET", "http://example.com/api", auth=auth).prepare()
+    resp = requests.Response()
+    resp.status_code = 401
+    resp.headers["WWW-Authenticate"] = header
+    resp.request = req
+    resp._content = b""
+    resp._content_consumed = True
+    assert auth.handle_401(resp) is resp
